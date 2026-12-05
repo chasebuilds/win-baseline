@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "win-baseline"
+version = "0.1.0"
+description = "Offline Windows hardening comparator: parse secedit, .reg, auditpol and GPO backup exports and compare them with a baseline written as data."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "chasebuilds" }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["windows", "hardening", "baseline", "group policy", "secedit", "registry", "sarif", "audit"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+    "Topic :: System :: Systems Administration",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/chasebuilds/win-baseline"
+
+[project.scripts]
+win-baseline = "win_baseline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+win_baseline = ["data/*.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-p no:cacheprovider"
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4"]
+ignore = ["UP017", "SIM108", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+# The HTML report template keeps CSS rules on one line each.
+"src/win_baseline/html.py" = ["E501"]

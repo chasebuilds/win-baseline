@@ -1,0 +1,343 @@
+# Example baseline for win-baseline.
+#
+# ILLUSTRATIVE ONLY. This is not an official benchmark and is not derived from the
+# CIS Benchmarks or the Microsoft Security Baselines. Control ids, wording and
+# chosen values are written for this project to show how the tool works. Pick your
+# own values from your organization's policy before relying on any result.
+#
+# Each reference is a Microsoft Learn page that describes what the setting does.
+# Where a page documents the setting but not the exact registry value name used
+# here, the rationale says so.
+
+[baseline]
+name = "win-baseline example (illustrative)"
+version = "2026.12"
+description = "Illustrative workstation hardening checks written for the win-baseline demo. Not an official benchmark."
+
+# ---------------------------------------------------------------- password policy
+
+[[control]]
+id = "WB-PWD-01"
+area = "Password policy"
+title = "Minimum password length is 14 or more"
+setting = "secedit:System Access!MinimumPasswordLength"
+op = "at_least"
+expected = 14
+severity = "high"
+rationale = "Short passwords fall quickly to guessing tools. 14 is the largest value the policy accepts, so this example asks for the maximum."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/minimum-password-length"
+
+[[control]]
+id = "WB-PWD-02"
+area = "Password policy"
+title = "Password complexity is required"
+setting = "secedit:System Access!PasswordComplexity"
+op = "equals"
+expected = 1
+severity = "medium"
+rationale = "Requiring characters from several groups widens the search space for a guessing attack."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/password-must-meet-complexity-requirements"
+
+# ---------------------------------------------------------------- account lockout
+
+[[control]]
+id = "WB-LCK-01"
+area = "Account lockout"
+title = "Accounts lock after 1 to 10 failed sign-ins"
+setting = "secedit:System Access!LockoutBadCount"
+op = "between"
+expected = [1, 10]
+severity = "high"
+rationale = "0 means accounts never lock, which leaves online guessing unchecked. A small positive number slows guessing while tolerating typos."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold"
+
+[[control]]
+id = "WB-LCK-02"
+area = "Account lockout"
+title = "Lockout lasts at least 15 minutes"
+setting = "secedit:System Access!LockoutDuration"
+op = "at_least"
+expected = 15
+severity = "medium"
+rationale = "A short lockout lets an attacker resume guessing almost at once. The threshold page explains how duration and threshold work together."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/account-lockout-threshold"
+
+# ---------------------------------------------------------------- SMB signing
+
+[[control]]
+id = "WB-SMB-01"
+area = "SMB signing"
+title = "SMB server always requires signing"
+setting = "reg:HKLM\\System\\CurrentControlSet\\Services\\LanManServer\\Parameters!RequireSecuritySignature"
+op = "equals"
+expected = 1
+severity = "high"
+rationale = "Signed SMB packets cannot be altered in transit without detection, which blocks relay and tampering on the wire. The Learn page names the RequireSecuritySignature setting; the key path is the usual LanManServer parameters key."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/microsoft-network-server-digitally-sign-communications-always"
+
+[[control]]
+id = "WB-SMB-02"
+area = "SMB signing"
+title = "SMB client always requires signing"
+setting = "reg:HKLM\\System\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters!RequireSecuritySignature"
+op = "equals"
+expected = 1
+severity = "medium"
+rationale = "When the client requires signing, every session it opens is signed, whatever the server prefers. The server-side Learn page describes how the two policies negotiate."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/microsoft-network-server-digitally-sign-communications-always"
+
+# ---------------------------------------------------------------- credential storage and NTLM
+
+[[control]]
+id = "WB-NTL-01"
+area = "Credential storage and NTLM"
+title = "LAN Manager hashes are not stored"
+setting = "reg:HKLM\\System\\CurrentControlSet\\Control\\Lsa!NoLMHash"
+op = "equals"
+expected = 1
+severity = "high"
+rationale = "The LM hash is far weaker than the NT hash. Not storing it removes an easy target if the account database is stolen."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/network-security-do-not-store-lan-manager-hash-value-on-next-password-change"
+
+[[control]]
+id = "WB-NTL-02"
+area = "Credential storage and NTLM"
+title = "Only NTLMv2 is sent; LM and NTLM are refused"
+setting = "reg:HKLM\\System\\CurrentControlSet\\Control\\Lsa!LmCompatibilityLevel"
+op = "at_least"
+expected = 5
+severity = "high"
+rationale = "Level 5 means the machine sends only NTLMv2 responses and refuses LM and NTLM. Lower levels keep older, weaker responses available."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/network-security-lan-manager-authentication-level"
+
+[[control]]
+id = "WB-NTL-03"
+area = "Credential storage and NTLM"
+title = "Outgoing NTLM is audited or denied"
+setting = "reg:HKLM\\System\\CurrentControlSet\\Control\\Lsa\\MSV1_0!RestrictSendingNTLMTraffic"
+op = "one_of"
+expected = [1, 2]
+severity = "low"
+rationale = "Auditing outgoing NTLM shows which servers still depend on it, the first step toward denying it. The value name and the 0/1/2 mapping (allow/audit/deny) are this project's reading, not quoted from the page."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/network-security-restrict-ntlm-outgoing-ntlm-traffic-to-remote-servers"
+
+# ---------------------------------------------------------------- UAC
+
+[[control]]
+id = "WB-UAC-01"
+area = "User Account Control"
+title = "Admin Approval Mode is on (UAC enabled)"
+setting = "reg:HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System!EnableLUA"
+op = "equals"
+expected = 1
+severity = "high"
+rationale = "Turning this off disables UAC as a whole, so administrators run everything with full rights."
+reference = "https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration"
+
+[[control]]
+id = "WB-UAC-02"
+area = "User Account Control"
+title = "Admins are prompted on the secure desktop"
+setting = "reg:HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System!ConsentPromptBehaviorAdmin"
+op = "one_of"
+expected = [2, 1]
+severity = "medium"
+rationale = "1 asks for credentials and 2 asks for consent, both on the secure desktop. 0 elevates silently, which defeats the prompt."
+reference = "https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration"
+
+[[control]]
+id = "WB-UAC-03"
+area = "User Account Control"
+title = "Elevation prompts use the secure desktop"
+setting = "reg:HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System!PromptOnSecureDesktop"
+op = "equals"
+expected = 1
+severity = "medium"
+rationale = "On the secure desktop, other programs cannot draw over or click the elevation prompt."
+reference = "https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration"
+
+[[control]]
+id = "WB-UAC-04"
+area = "User Account Control"
+title = "Built-in Administrator also uses Admin Approval Mode"
+setting = "reg:HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System!FilterAdministratorToken"
+op = "equals"
+expected = 1
+severity = "low"
+rationale = "By default the built-in Administrator skips UAC. Turning this on puts it behind the same prompt as other admins."
+reference = "https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration"
+
+# ---------------------------------------------------------------- audit (advanced audit subcategories)
+
+[[control]]
+id = "WB-AUD-01"
+area = "Audit policy"
+title = "Credential Validation audits success and failure"
+setting = "audit:Credential Validation"
+op = "bits_all"
+expected = 3
+severity = "medium"
+rationale = "Failed credential checks show password guessing against local accounts; successes give the timeline during an incident."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-credential-validation"
+
+[[control]]
+id = "WB-AUD-02"
+area = "Audit policy"
+title = "Logon audits success and failure"
+setting = "audit:Logon"
+op = "bits_all"
+expected = 3
+severity = "medium"
+rationale = "Logon events record who signed in, how and from where, and failed attempts with the reason."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-logon"
+
+[[control]]
+id = "WB-AUD-03"
+area = "Audit policy"
+title = "Process Creation audits success"
+setting = "audit:Process Creation"
+op = "bits_all"
+expected = 1
+severity = "medium"
+rationale = "Process start events are a main source for reconstructing what ran on a machine. The subcategory has no failure events."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-process-creation"
+
+[[control]]
+id = "WB-AUD-04"
+area = "Audit policy"
+title = "Security Group Management audits success"
+setting = "audit:Security Group Management"
+op = "bits_all"
+expected = 1
+severity = "low"
+rationale = "Records group creation and membership changes, including someone adding themselves to a local admin group."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/audit-security-group-management"
+
+# ---------------------------------------------------------------- Remote Desktop
+
+[[control]]
+id = "WB-RDP-01"
+area = "Remote Desktop"
+title = "Remote Desktop requires Network Level Authentication"
+setting = "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services!UserAuthentication"
+op = "equals"
+expected = 1
+severity = "high"
+rationale = "With NLA the user authenticates before a full session is created, which cuts the exposed surface. The cited page documents UserAuthentication (1 = required) for the unattend component; using the same value name under the policy key is this project's assumption, so confirm it on your build."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-8.1-and-8/ff716065(v=win.10)"
+
+[[control]]
+id = "WB-RDP-02"
+area = "Remote Desktop"
+title = "Remote Desktop requires secure RPC"
+setting = "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services!fEncryptRPCTraffic"
+op = "equals"
+expected = 1
+severity = "medium"
+rationale = "Only authenticated, encrypted RPC requests are accepted for Remote Desktop administration."
+reference = "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-remotedesktopservices"
+
+[[control]]
+id = "WB-RDP-03"
+area = "Remote Desktop"
+title = "Remote Desktop always prompts for a password"
+setting = "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services!fPromptForPassword"
+op = "equals"
+expected = 1
+severity = "low"
+rationale = "A password saved in a connection file is not enough to sign in; the user must type it each time."
+reference = "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-remotedesktopservices"
+
+# ---------------------------------------------------------------- AutoRun
+
+[[control]]
+id = "WB-AUT-01"
+area = "AutoRun"
+title = "AutoPlay is off for all drive types"
+setting = "reg:HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer!NoDriveTypeAutoRun"
+op = "equals"
+expected = 255
+severity = "medium"
+rationale = "Inserted media should not start anything on its own. The Learn page gives the policy key; the value name and the all-drives value 255 are this project's reading."
+reference = "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-autoplay"
+
+[[control]]
+id = "WB-AUT-02"
+area = "AutoRun"
+title = "AutoRun commands are disabled"
+setting = "reg:HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer!NoAutorun"
+op = "equals"
+expected = 1
+severity = "medium"
+rationale = "autorun.inf commands can launch code from removable media without the user choosing to. The value name matches the policy name on the Learn page."
+reference = "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-autoplay"
+
+# ---------------------------------------------------------------- PowerShell logging
+
+[[control]]
+id = "WB-PSH-01"
+area = "PowerShell logging"
+title = "Script block logging is on"
+setting = "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ScriptBlockLogging!EnableScriptBlockLogging"
+op = "equals"
+expected = 1
+severity = "medium"
+rationale = "Records the content of script blocks Windows PowerShell runs, including deobfuscated code, in the Operational log."
+reference = "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_logging?view=powershell-5.1"
+
+[[control]]
+id = "WB-PSH-02"
+area = "PowerShell logging"
+title = "Module logging is on"
+setting = "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\ModuleLogging!EnableModuleLogging"
+op = "equals"
+expected = 1
+severity = "low"
+rationale = "Records pipeline execution details for the chosen modules. The key and value name follow the script block logging pattern and are this project's reading."
+reference = "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_group_policy_settings"
+
+[[control]]
+id = "WB-PSH-03"
+area = "PowerShell logging"
+title = "Transcription is on"
+setting = "reg:HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\PowerShell\\Transcription!EnableTranscripting"
+op = "equals"
+expected = 1
+severity = "low"
+rationale = "Keeps a text transcript of PowerShell input and output. The value name is this project's reading; the cited page describes the policy."
+reference = "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_group_policy_settings"
+
+# ---------------------------------------------------------------- user rights
+
+[[control]]
+id = "WB-URA-01"
+area = "User rights"
+title = "Only Administrators can debug programs"
+setting = "right:SeDebugPrivilege"
+op = "only_sids"
+expected = ["S-1-5-32-544"]
+severity = "high"
+rationale = "Debug rights let a process read and change any other process, including the one holding credentials."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/debug-programs"
+
+[[control]]
+id = "WB-URA-02"
+area = "User rights"
+title = "Everyone and Guests cannot access this computer from the network"
+setting = "right:SeNetworkLogonRight"
+op = "excludes_sids"
+expected = ["S-1-1-0", "S-1-5-32-546"]
+severity = "medium"
+rationale = "Network access should go to authenticated users and admins, not to the all-users group or guests."
+reference = "https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/access-this-computer-from-the-network"
+
+[[control]]
+id = "WB-URA-03"
+area = "User rights"
+title = "Guests are denied network access"
+setting = "right:SeDenyNetworkLogonRight"
+op = "contains_sids"
+expected = ["S-1-5-32-546"]
+severity = "low"
+rationale = "An explicit deny for the Guests group keeps network sign-in closed even if a later change grants it elsewhere. The cited page lists the well-known SIDs used here."
+reference = "https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers"

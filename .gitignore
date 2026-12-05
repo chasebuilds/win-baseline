@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+out/
+reports/
+drafts/
+# Real exports from real machines never belong in this repo.
+*.inf
+*.reg
+*.pol
+audit.csv

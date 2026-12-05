@@ -226,6 +226,10 @@ Rendered with headless Microsoft Edge from a synthetic machine (`generate --seed
 - Security identifiers: https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/understand-security-identifiers
 - The per-setting pages linked from each control in the example baseline.
 
+## Related projects
+
+- [gpo-lint](https://github.com/chasebuilds/gpo-lint): offline Group Policy auditor
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
